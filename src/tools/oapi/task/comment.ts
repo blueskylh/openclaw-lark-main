@@ -4,12 +4,14 @@
  *
  * feishu_task_comment tool -- Manage Feishu task comments.
  *
- * P1 Actions: create, list, get
+ * Actions: create, list, get, patch, delete
  *
  * Uses the Feishu Task v2 API:
- *   - create: POST /open-apis/task/v2/tasks/:task_guid/comments
- *   - list:   GET  /open-apis/task/v2/tasks/:task_guid/comments
- *   - get:    GET  /open-apis/task/v2/comments/:comment_id
+ *   - create: POST   /open-apis/task/v2/tasks/:task_guid/comments
+ *   - list:   GET    /open-apis/task/v2/tasks/:task_guid/comments
+ *   - get:    GET    /open-apis/task/v2/comments/:comment_id
+ *   - patch:  PATCH  /open-apis/task/v2/comments/:comment_id
+ *   - delete: DELETE /open-apis/task/v2/comments/:comment_id
  */
 
 import type { OpenClawPluginApi } from 'openclaw/plugin-sdk';
@@ -44,9 +46,22 @@ const FeishuTaskCommentSchema = Type.Union([
     page_token: Type.Optional(Type.String({ description: '分页标记' })),
   }),
 
-  // GET (P1)
+  // GET
   Type.Object({
     action: Type.Literal('get'),
+    comment_id: Type.String({ description: '评论 ID' }),
+  }),
+
+  // PATCH
+  Type.Object({
+    action: Type.Literal('patch'),
+    comment_id: Type.String({ description: '评论 ID' }),
+    content: Type.String({ description: '新的评论内容（纯文本，最长 3000 字符）' }),
+  }),
+
+  // DELETE
+  Type.Object({
+    action: Type.Literal('delete'),
     comment_id: Type.String({ description: '评论 ID' }),
   }),
 ]);
@@ -72,6 +87,15 @@ type FeishuTaskCommentParams =
   | {
       action: 'get';
       comment_id: string;
+    }
+  | {
+      action: 'patch';
+      comment_id: string;
+      content: string;
+    }
+  | {
+      action: 'delete';
+      comment_id: string;
     };
 
 // ---------------------------------------------------------------------------
@@ -90,7 +114,7 @@ export function registerFeishuTaskCommentTool(api: OpenClawPluginApi) {
       name: 'feishu_task_comment',
       label: 'Feishu Task Comments',
       description:
-        '【以用户身份】飞书任务评论管理工具。当用户要求添加/查询任务评论、回复评论时使用。Actions: create（添加评论）, list（列出任务的所有评论）, get（获取单个评论详情）。',
+        '【以用户身份】飞书任务评论管理工具。当用户要求添加/查询/更新/删除任务评论、回复评论时使用。Actions: create（添加评论）, list（列出任务的所有评论）, get（获取单个评论详情）, patch（更新评论内容）, delete（删除评论）。',
       parameters: FeishuTaskCommentSchema,
       async execute(_toolCallId, params) {
         const p = params as FeishuTaskCommentParams;
@@ -209,6 +233,58 @@ export function registerFeishuTaskCommentTool(api: OpenClawPluginApi) {
               return json({
                 comment: res.data?.comment,
               });
+            }
+
+            // -----------------------------------------------------------------
+            // PATCH
+            // -----------------------------------------------------------------
+            case 'patch': {
+              log.info(`patch: comment_id=${p.comment_id}`);
+
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const res = await client.invokeByPath(
+                'feishu_task_comment.patch',
+                `/open-apis/task/v2/comments/${p.comment_id}`,
+                {
+                  method: 'PATCH',
+                  query: { user_id_type: 'open_id' },
+                  body: {
+                    comment: { content: p.content },
+                    update_fields: ['content'],
+                  },
+                  as: 'user',
+                },
+              );
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              assertLarkOk(res as any);
+
+              log.info(`patch: updated comment ${p.comment_id}`);
+
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              return json({ comment: (res as any).data?.comment });
+            }
+
+            // -----------------------------------------------------------------
+            // DELETE
+            // -----------------------------------------------------------------
+            case 'delete': {
+              log.info(`delete: comment_id=${p.comment_id}`);
+
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              const res = await client.invokeByPath(
+                'feishu_task_comment.delete',
+                `/open-apis/task/v2/comments/${p.comment_id}`,
+                {
+                  method: 'DELETE',
+                  as: 'user',
+                },
+              );
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              assertLarkOk(res as any);
+
+              log.info(`delete: deleted comment ${p.comment_id}`);
+
+              return json({ success: true, comment_id: p.comment_id });
             }
           }
         } catch (err) {

@@ -20,6 +20,10 @@ import {
   registerFeishuTaskTasklistTool,
   registerFeishuTaskCommentTool,
   registerFeishuTaskSubtaskTool,
+  registerFeishuTaskAttachmentTool,
+  registerFeishuTaskSectionTool,
+  registerFeishuTaskCustomFieldTool,
+  registerFeishuTaskCustomFieldOptionTool,
 } from './task/index';
 import {
   registerFeishuBitableAppTool,
@@ -62,6 +66,10 @@ export function registerOapiTools(api: OpenClawPluginApi) {
   registerFeishuTaskTasklistTool(api);
   registerFeishuTaskCommentTool(api);
   registerFeishuTaskSubtaskTool(api);
+  registerFeishuTaskAttachmentTool(api);
+  registerFeishuTaskSectionTool(api);
+  registerFeishuTaskCustomFieldTool(api);
+  registerFeishuTaskCustomFieldOptionTool(api);
 
   // Bitable tools
   registerFeishuBitableAppTool(api);

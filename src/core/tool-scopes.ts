@@ -125,8 +125,28 @@ export type ToolActionKey =
   | 'feishu_task_comment.create'
   | 'feishu_task_comment.get'
   | 'feishu_task_comment.list'
+  | 'feishu_task_comment.patch'
+  | 'feishu_task_comment.delete'
   | 'feishu_task_subtask.create'
   | 'feishu_task_subtask.list'
+  | 'feishu_task_attachment.upload'
+  | 'feishu_task_attachment.list'
+  | 'feishu_task_attachment.get'
+  | 'feishu_task_attachment.delete'
+  | 'feishu_task_section.create'
+  | 'feishu_task_section.get'
+  | 'feishu_task_section.patch'
+  | 'feishu_task_section.delete'
+  | 'feishu_task_section.list'
+  | 'feishu_task_section.tasks'
+  | 'feishu_task_custom_field.create'
+  | 'feishu_task_custom_field.get'
+  | 'feishu_task_custom_field.patch'
+  | 'feishu_task_custom_field.list'
+  | 'feishu_task_custom_field.add'
+  | 'feishu_task_custom_field.remove'
+  | 'feishu_task_custom_field_option.create'
+  | 'feishu_task_custom_field_option.patch'
   | 'feishu_task_task.create'
   | 'feishu_task_task.get'
   | 'feishu_task_task.list'
@@ -269,8 +289,28 @@ export const TOOL_SCOPES: ToolScopeMapping = {
   'feishu_task_comment.create': ['task:comment:write'],
   'feishu_task_comment.list': ['task:comment:read', 'task:comment:write'],
   'feishu_task_comment.get': ['task:comment:read', 'task:comment:write'],
+  'feishu_task_comment.patch': ['task:comment:write'],
+  'feishu_task_comment.delete': ['task:comment:write'],
   'feishu_task_subtask.create': ['task:task:write'],
   'feishu_task_subtask.list': ['task:task:read', 'task:task:write'],
+  'feishu_task_attachment.upload': ['task:task:write'],
+  'feishu_task_attachment.list': ['task:task:read', 'task:task:write'],
+  'feishu_task_attachment.get': ['task:task:read', 'task:task:write'],
+  'feishu_task_attachment.delete': ['task:task:write'],
+  'feishu_task_section.create': ['task:tasklist:write'],
+  'feishu_task_section.get': ['task:tasklist:read', 'task:tasklist:write'],
+  'feishu_task_section.patch': ['task:tasklist:write'],
+  'feishu_task_section.delete': ['task:tasklist:write'],
+  'feishu_task_section.list': ['task:tasklist:read', 'task:tasklist:write'],
+  'feishu_task_section.tasks': ['task:tasklist:read', 'task:tasklist:write'],
+  'feishu_task_custom_field.create': ['task:custom_field:write'],
+  'feishu_task_custom_field.get': ['task:custom_field:read', 'task:custom_field:write'],
+  'feishu_task_custom_field.patch': ['task:custom_field:write'],
+  'feishu_task_custom_field.list': ['task:custom_field:read', 'task:custom_field:write'],
+  'feishu_task_custom_field.add': ['task:custom_field:write'],
+  'feishu_task_custom_field.remove': ['task:custom_field:write'],
+  'feishu_task_custom_field_option.create': ['task:custom_field:write'],
+  'feishu_task_custom_field_option.patch': ['task:custom_field:write'],
   'feishu_chat.search': ['im:chat:read'],
   'feishu_chat.get': ['im:chat:read'],
   'feishu_chat_members.default': ['im:chat.members:read'],
