@@ -131,7 +131,24 @@ export type ToolActionKey =
   | 'feishu_task_task.get'
   | 'feishu_task_task.list'
   | 'feishu_task_task.patch'
+  | 'feishu_task_task.delete'
+  | 'feishu_task_task.add_members'
+  | 'feishu_task_task.remove_members'
+  | 'feishu_task_task.tasklists'
+  | 'feishu_task_task.add_tasklist'
+  | 'feishu_task_task.remove_tasklist'
+  | 'feishu_task_task.add_reminders'
+  | 'feishu_task_task.remove_reminders'
+  | 'feishu_task_task.add_dependencies'
+  | 'feishu_task_task.remove_dependencies'
   | 'feishu_task_tasklist.add_members'
+  | 'feishu_task_tasklist.remove_members'
+  | 'feishu_task_tasklist.delete'
+  | 'feishu_task_tasklist.activity_subscriptions.create'
+  | 'feishu_task_tasklist.activity_subscriptions.get'
+  | 'feishu_task_tasklist.activity_subscriptions.list'
+  | 'feishu_task_tasklist.activity_subscriptions.patch'
+  | 'feishu_task_tasklist.activity_subscriptions.delete'
   | 'feishu_task_tasklist.create'
   | 'feishu_task_tasklist.get'
   | 'feishu_task_tasklist.list'
@@ -226,12 +243,29 @@ export const TOOL_SCOPES: ToolScopeMapping = {
   'feishu_task_task.get': ['task:task:read', 'task:task:write'],
   'feishu_task_task.list': ['task:task:read', 'task:task:write'],
   'feishu_task_task.patch': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.delete': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.add_members': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.remove_members': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.tasklists': ['task:task:read', 'task:task:write'],
+  'feishu_task_task.add_tasklist': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.remove_tasklist': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.add_reminders': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.remove_reminders': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.add_dependencies': ['task:task:write', 'task:task:writeonly'],
+  'feishu_task_task.remove_dependencies': ['task:task:write', 'task:task:writeonly'],
   'feishu_task_tasklist.create': ['task:tasklist:write'],
   'feishu_task_tasklist.get': ['task:tasklist:read', 'task:tasklist:write'],
   'feishu_task_tasklist.list': ['task:tasklist:read', 'task:tasklist:write'],
   'feishu_task_tasklist.tasks': ['task:tasklist:read', 'task:tasklist:write'],
   'feishu_task_tasklist.patch': ['task:tasklist:write'],
   'feishu_task_tasklist.add_members': ['task:tasklist:write'],
+  'feishu_task_tasklist.remove_members': ['task:tasklist:write'],
+  'feishu_task_tasklist.delete': ['task:tasklist:write'],
+  'feishu_task_tasklist.activity_subscriptions.create': ['task:tasklist:write'],
+  'feishu_task_tasklist.activity_subscriptions.get': ['task:tasklist:read', 'task:tasklist:write'],
+  'feishu_task_tasklist.activity_subscriptions.list': ['task:tasklist:read', 'task:tasklist:write'],
+  'feishu_task_tasklist.activity_subscriptions.patch': ['task:tasklist:write'],
+  'feishu_task_tasklist.activity_subscriptions.delete': ['task:tasklist:write'],
   'feishu_task_comment.create': ['task:comment:write'],
   'feishu_task_comment.list': ['task:comment:read', 'task:comment:write'],
   'feishu_task_comment.get': ['task:comment:read', 'task:comment:write'],

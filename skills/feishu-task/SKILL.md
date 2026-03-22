@@ -37,6 +37,13 @@ description: |
 | 创建清单 | feishu_task_tasklist | create | name | - | members |
 | 查看清单任务 | feishu_task_tasklist | tasks | tasklist_guid | - | completed |
 | 添加清单成员 | feishu_task_tasklist | add_members | tasklist_guid, members[] | - | - |
+| 移除清单成员 | feishu_task_tasklist | remove_members | tasklist_guid, members[] | - | - |
+| 删除清单 | feishu_task_tasklist | delete | tasklist_guid | - | - |
+| 创建清单订阅 | feishu_task_tasklist | activity_subscriptions | tasklist_guid, operation=create, name, subscribers[], include_keys | - | disabled |
+| 查看清单订阅 | feishu_task_tasklist | activity_subscriptions | tasklist_guid, operation=get, activity_subscription_guid | - | - |
+| 列出清单订阅 | feishu_task_tasklist | activity_subscriptions | tasklist_guid, operation=list | - | - |
+| 更新清单订阅 | feishu_task_tasklist | activity_subscriptions | tasklist_guid, operation=patch, activity_subscription_guid | update_fields | name, include_keys, subscribers, disabled |
+| 删除清单订阅 | feishu_task_tasklist | activity_subscriptions | tasklist_guid, operation=delete, activity_subscription_guid | - | - |
 
 ---
 
@@ -224,7 +231,11 @@ description: |
 | **创建后无法编辑任务** | 创建时未将自己加入 members | 创建时至少将当前用户（SenderId）加为 assignee 或 follower |
 | **patch 失败提示 task_guid 缺失** | 未传 task_guid 参数 | patch/get 必须传 task_guid |
 | **tasks 失败提示 tasklist_guid 缺失** | 未传 tasklist_guid 参数 | tasklist.tasks action 必须传 tasklist_guid |
-| **反完成失败** | completed_at 格式错误 | 使用 `"0"` 字符串，不是数字 0 |
+| **移除成员失败** | members 为空或缺少 id | remove_members 需传 members[{id}] |
+| **订阅更新失败** | update_fields 为空 | patch 必须传至少一个 update_fields |
+| **订阅创建失败** | 缺少 name/subscribers/include_keys | create 必须传 name、subscribers、include_keys |
+| **订阅详情失败** | 缺少 activity_subscription_guid | get/delete 必须传 activity_subscription_guid |
+| **反完成失败** | completed_at 格式错误 | 使用 "0" 字符串，不是数字 0 |
 | **时间不对** | 使用了 Unix 时间戳 | 改用 ISO 8601 格式（带时区）：`2024-01-01T00:00:00+08:00` |
 
 ---

@@ -5,7 +5,7 @@
  * feishu_task_tasklist tool -- Manage Feishu task lists.
  *
  * P0 Actions: create, get, list, tasks
- * P1 Actions: patch, add_members
+ * P1 Actions: patch, add_members, remove_members, delete, activity_subscriptions
  *
  * Uses the Feishu Task v2 API:
  *   - create: POST /open-apis/task/v2/tasklists
@@ -14,6 +14,9 @@
  *   - tasks:  GET  /open-apis/task/v2/tasklists/:tasklist_guid/tasks
  *   - patch:  PATCH /open-apis/task/v2/tasklists/:tasklist_guid
  *   - add_members: POST /open-apis/task/v2/tasklists/:tasklist_guid/add_members
+ *   - remove_members: POST /open-apis/task/v2/tasklists/:tasklist_guid/remove_members
+ *   - delete: DELETE /open-apis/task/v2/tasklists/:tasklist_guid
+ *   - activity_subscriptions: CRUD /open-apis/task/v2/tasklists/:tasklist_guid/activity_subscriptions
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
@@ -90,6 +93,48 @@ const FeishuTaskTasklistSchema = Type.Union([
     ),
   }),
 
+  // REMOVE_MEMBERS (P1)
+  Type.Object({
+    action: Type.Literal('remove_members'),
+    tasklist_guid: Type.String({ description: '清单 GUID' }),
+    members: Type.Array(
+      Type.Object({
+        id: Type.String({ description: '成员 open_id' }),
+      }),
+      { description: '要移除的成员 ID 列表' },
+    ),
+  }),
+
+  // DELETE (P1)
+  Type.Object({
+    action: Type.Literal('delete'),
+    tasklist_guid: Type.String({ description: '清单 GUID' }),
+  }),
+
+  // ACTIVITY_SUBSCRIPTIONS (P1) - 活动订阅 CRUD
+  Type.Object({
+    action: Type.Literal('activity_subscriptions'),
+    operation: StringEnum(['create', 'get', 'list', 'patch', 'delete']),
+    tasklist_guid: Type.String({ description: '清单 GUID' }),
+    // create params
+    name: Type.Optional(Type.String({ description: '订阅名称（create 时必填）' })),
+    subscribers: Type.Optional(
+      Type.Array(
+        Type.Object({
+          id: Type.String({ description: '订阅者 ID（目前仅支持 chat）' }),
+          type: Type.Optional(StringEnum(['chat'])),
+        }),
+        { description: '订阅者列表（create 时必填，最多 50 个）' },
+      ),
+    ),
+    include_keys: Type.Optional(Type.Array(Type.Number(), { description: '事件 key 列表（可为空）' })),
+    disabled: Type.Optional(Type.Boolean({ description: '是否禁用订阅' })),
+    // get/patch/delete params
+    activity_subscription_guid: Type.Optional(Type.String({ description: '活动订阅 GUID（get/patch/delete 时需要）' })),
+    // patch update_fields
+    update_fields: Type.Optional(Type.Array(StringEnum(['name', 'include_keys', 'subscribers', 'disabled']))),
+  }),
+
 ]);
 
 // ---------------------------------------------------------------------------
@@ -127,6 +172,26 @@ type FeishuTaskTasklistParams =
       action: 'add_members';
       tasklist_guid: string;
       members: Array<{ id: string; role?: string }>;
+    }
+  | {
+      action: 'remove_members';
+      tasklist_guid: string;
+      members: Array<{ id: string }>;
+    }
+  | {
+      action: 'delete';
+      tasklist_guid: string;
+    }
+  | {
+      action: 'activity_subscriptions';
+      operation: 'create' | 'get' | 'list' | 'patch' | 'delete';
+      tasklist_guid: string;
+      name?: string;
+      subscribers?: Array<{ id: string; type?: 'chat' }>;
+      include_keys?: number[];
+      disabled?: boolean;
+      activity_subscription_guid?: string;
+      update_fields?: Array<'name' | 'include_keys' | 'subscribers' | 'disabled'>;
     };
 
 // ---------------------------------------------------------------------------
@@ -145,9 +210,9 @@ export function registerFeishuTaskTasklistTool(api: OpenClawPluginApi) {
       name: 'feishu_task_tasklist',
       label: 'Feishu Task Lists',
       description:
-        '【以用户身份】飞书任务清单管理工具。当用户要求创建/查询/管理清单、查看清单内的任务时使用。Actions: create（创建清单）, get（获取清单详情）, list（列出所有可读取的清单，包括我创建的和他人共享给我的）, tasks（列出清单内的任务）, patch（更新清单）, add_members（添加成员）。',
+        '【以用户身份】飞书任务清单管理工具。当用户要求创建/查询/管理清单、查看清单内的任务时使用。Actions: create（创建清单）, get（获取清单详情）, list（列出所有可读取的清单，包括我创建的和他人共享给我的）, tasks（列出清单内的任务）, patch（更新清单）, add_members（添加成员）, remove_members（移除成员）, delete（删除清单）, activity_subscriptions（活动订阅的增删改查）。',
       parameters: FeishuTaskTasklistSchema,
-      async execute(_toolCallId, params) {
+      async execute(_toolCallId: string, params: any) {
         const p = params as FeishuTaskTasklistParams;
 
         try {
@@ -346,27 +411,26 @@ export function registerFeishuTaskTasklistTool(api: OpenClawPluginApi) {
             }
 
             // -----------------------------------------------------------------
-            // ADD_MEMBERS
+            // REMOVE_MEMBERS
             // -----------------------------------------------------------------
-            case 'add_members': {
+            case 'remove_members': {
               if (!p.members || p.members.length === 0) {
                 return json({
                   error: 'members is required and cannot be empty',
                 });
               }
 
-              log.info(`add_members: tasklist_guid=${p.tasklist_guid}, members_count=${p.members.length}`);
+              log.info(`remove_members: tasklist_guid=${p.tasklist_guid}, members_count=${p.members.length}`);
 
               const memberData = p.members.map((m) => ({
                 id: m.id,
                 type: 'user',
-                role: m.role || 'editor',
               }));
 
               const res = await client.invoke(
-                'feishu_task_tasklist.add_members',
+                'feishu_task_tasklist.remove_members',
                 (sdk, opts) =>
-                  sdk.task.v2.tasklist.addMembers(
+                  sdk.task.v2.tasklist.removeMembers(
                     {
                       path: {
                         tasklist_guid: p.tasklist_guid,
@@ -384,14 +448,200 @@ export function registerFeishuTaskTasklistTool(api: OpenClawPluginApi) {
               );
               assertLarkOk(res);
 
-              log.info(`add_members: added ${p.members.length} members to tasklist ${p.tasklist_guid}`);
+              log.info(`remove_members: removed ${p.members.length} members from tasklist ${p.tasklist_guid}`);
 
               return json({
                 tasklist: res.data?.tasklist,
               });
             }
 
+            // -----------------------------------------------------------------
+            // DELETE
+            // -----------------------------------------------------------------
+            case 'delete': {
+              log.info(`delete: tasklist_guid=${p.tasklist_guid}`);
+
+              const res = await client.invoke(
+                'feishu_task_tasklist.delete',
+                (sdk, opts) =>
+                  sdk.task.v2.tasklist.delete(
+                    {
+                      path: {
+                        tasklist_guid: p.tasklist_guid,
+                      },
+                    },
+                    opts,
+                  ),
+                { as: 'user' },
+              );
+              assertLarkOk(res as any);
+
+              return json({
+                success: true,
+                tasklist_guid: p.tasklist_guid,
+              });
+            }
+
+            // -----------------------------------------------------------------
+            // ACTIVITY_SUBSCRIPTIONS
+            // -----------------------------------------------------------------
+            case 'activity_subscriptions': {
+              log.info(`activity_subscriptions: op=${p.operation}, tasklist_guid=${p.tasklist_guid}`);
+
+              if (p.operation === 'list') {
+                const res = await client.invokeByPath(
+                  'feishu_task_tasklist.activity_subscriptions.list',
+                  `/open-apis/task/v2/tasklists/${p.tasklist_guid}/activity_subscriptions`,
+                  {
+                    method: 'GET',
+                    query: { user_id_type: 'open_id' },
+                    as: 'user',
+                  },
+                );
+                assertLarkOk(res as any);
+
+                const data = res.data as PaginatedData | undefined;
+                return json({
+                  activity_subscriptions: data?.items,
+                  has_more: data?.has_more ?? false,
+                  page_token: data?.page_token,
+                });
+              }
+
+              if (p.operation === 'get') {
+                if (!p.activity_subscription_guid) {
+                  return json({ error: 'activity_subscription_guid is required' });
+                }
+                const res = await client.invokeByPath(
+                  'feishu_task_tasklist.activity_subscriptions.get',
+                  `/open-apis/task/v2/tasklists/${p.tasklist_guid}/activity_subscriptions/${p.activity_subscription_guid}`,
+                  {
+                    method: 'GET',
+                    query: { user_id_type: 'open_id' },
+                    as: 'user',
+                  },
+                );
+                assertLarkOk(res as any);
+
+                return json({
+                  activity_subscription: (res as any).data?.activity_subscription,
+                });
+              }
+
+              if (p.operation === 'create') {
+                if (!p.name) {
+                  return json({ error: 'name is required' });
+                }
+                if (!p.subscribers || p.subscribers.length === 0) {
+                  return json({ error: 'subscribers is required and cannot be empty' });
+                }
+                if (!p.include_keys) {
+                  return json({ error: 'include_keys is required' });
+                }
+
+                const res = await client.invokeByPath(
+                  'feishu_task_tasklist.activity_subscriptions.create',
+                  `/open-apis/task/v2/tasklists/${p.tasklist_guid}/activity_subscriptions`,
+                  {
+                    method: 'POST',
+                    query: { user_id_type: 'open_id' },
+                    body: {
+                      name: p.name,
+                      subscribers: p.subscribers.map((s) => ({
+                        id: s.id,
+                        type: s.type || 'chat',
+                      })),
+                      include_keys: p.include_keys,
+                      ...(p.disabled !== undefined ? { disabled: p.disabled } : {}),
+                    },
+                    as: 'user',
+                  },
+                );
+                assertLarkOk(res as any);
+
+                return json({
+                  activity_subscription: (res as any).data?.activity_subscription,
+                });
+              }
+
+              if (p.operation === 'patch') {
+                if (!p.activity_subscription_guid) {
+                  return json({ error: 'activity_subscription_guid is required' });
+                }
+
+                const activitySubscription: Record<string, unknown> = {};
+                const updateFields: string[] = [];
+
+                if (p.name !== undefined) {
+                  activitySubscription.name = p.name;
+                  updateFields.push('name');
+                }
+                if (p.include_keys !== undefined) {
+                  activitySubscription.include_keys = p.include_keys;
+                  updateFields.push('include_keys');
+                }
+                if (p.subscribers !== undefined) {
+                  activitySubscription.subscribers = p.subscribers.map((s) => ({
+                    id: s.id,
+                    type: s.type || 'chat',
+                  }));
+                  updateFields.push('subscribers');
+                }
+                if (p.disabled !== undefined) {
+                  activitySubscription.disabled = p.disabled;
+                  updateFields.push('disabled');
+                }
+
+                const finalUpdateFields = p.update_fields ?? updateFields;
+                if (finalUpdateFields.length === 0) {
+                  return json({ error: 'No fields to update' });
+                }
+
+                const res = await client.invokeByPath(
+                  'feishu_task_tasklist.activity_subscriptions.patch',
+                  `/open-apis/task/v2/tasklists/${p.tasklist_guid}/activity_subscriptions/${p.activity_subscription_guid}`,
+                  {
+                    method: 'PATCH',
+                    query: { user_id_type: 'open_id' },
+                    body: {
+                      activity_subscription: activitySubscription,
+                      update_fields: finalUpdateFields,
+                    },
+                    as: 'user',
+                  },
+                );
+                assertLarkOk(res as any);
+
+                return json({
+                  activity_subscription: (res as any).data?.activity_subscription,
+                });
+              }
+
+              if (p.operation === 'delete') {
+                if (!p.activity_subscription_guid) {
+                  return json({ error: 'activity_subscription_guid is required' });
+                }
+                const res = await client.invokeByPath(
+                  'feishu_task_tasklist.activity_subscriptions.delete',
+                  `/open-apis/task/v2/tasklists/${p.tasklist_guid}/activity_subscriptions/${p.activity_subscription_guid}`,
+                  {
+                    method: 'DELETE',
+                    as: 'user',
+                  },
+                );
+                assertLarkOk(res as any);
+
+                return json({
+                  success: true,
+                  activity_subscription_guid: p.activity_subscription_guid,
+                });
+              }
+
+              return json({ error: `unknown operation: ${(p as any).operation}` });
+            }
+
           }
+          return json({ error: `unknown action: ${(p as any).action}` });
         } catch (err) {
           return await handleInvokeErrorWithAutoAuth(err, cfg);
         }
