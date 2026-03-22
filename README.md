@@ -6,6 +6,27 @@
 
 [中文版](./README.zh.md) | English
 
+
+
+这是一个自用的仓库，不是官方仓库，谢谢
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 This is the official Lark/Feishu plugin for OpenClaw, developed and maintained by the Lark/Feishu Open Platform team. It seamlessly connects your OpenClaw Agent to your Lark/Feishu workspace, enabling it to directly read from and write to messages, docs, bases, calendars, tasks, and more.
 
 ## Features
